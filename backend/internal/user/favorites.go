@@ -117,3 +117,43 @@ func (h *FavoriteHandler) List(w http.ResponseWriter, r *http.Request) {
 	}
 	httpx.WriteJSON(w, http.StatusOK, out)
 }
+// Catalog serves GET /api/v1/favorites/catalog: published excursions
+// with a flag showing whether the current tourist saved each one.
+func (h *FavoriteHandler) Catalog(w http.ResponseWriter, r *http.Request) {
+	uid, ok := h.userID(r)
+	if !ok {
+		writeFavErr(w, http.StatusUnauthorized, "Authentication required")
+		return
+	}
+	rows, err := h.pool.Query(r.Context(), `
+		SELECT e.id, e.title, e.city, e.base_price_minor, e.avg_rating::float8,
+		       (f.id IS NOT NULL) AS is_favorite
+		FROM excursions e
+		LEFT JOIN favorites f ON f.excursion_id = e.id AND f.tourist_id = $1
+		WHERE e.status = 'published'
+		ORDER BY e.id`, uid)
+	if err != nil {
+		writeFavErr(w, http.StatusInternalServerError, "Could not load catalog")
+		return
+	}
+	defer rows.Close()
+
+	type item struct {
+		ID             int64   `json:"id"`
+		Title          string  `json:"title"`
+		City           string  `json:"city"`
+		BasePriceMinor int64   `json:"base_price_minor"`
+		AvgRating      float64 `json:"avg_rating"`
+		IsFavorite     bool    `json:"is_favorite"`
+	}
+	out := []item{}
+	for rows.Next() {
+		var it item
+		if err := rows.Scan(&it.ID, &it.Title, &it.City, &it.BasePriceMinor, &it.AvgRating, &it.IsFavorite); err != nil {
+			writeFavErr(w, http.StatusInternalServerError, "Read error")
+			return
+		}
+		out = append(out, it)
+	}
+	httpx.WriteJSON(w, http.StatusOK, out)
+}

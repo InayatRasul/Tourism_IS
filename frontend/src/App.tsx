@@ -15,6 +15,7 @@ import { NotFoundPage } from './pages/public/NotFoundPage';
 import { CheckoutPage } from './pages/tourist/CheckoutPage';
 import { MyBookingsPage } from './pages/tourist/MyBookingsPage';
 import { ProfilePage } from './pages/tourist/ProfilePage';
+import Favorites from './pages/Favorites';
 import { ProviderHubPage } from './pages/provider/ProviderHubPage';
 import { AdminConsolePage } from './pages/admin/AdminConsolePage';
 
@@ -58,6 +59,14 @@ export const App: React.FC = () => {
                 element={
                   <RequireRole roles={['tourist']}>
                     <MyBookingsPage />
+                  </RequireRole>
+                }
+              />
+              <Route
+                path="/me/favorites"
+                element={
+                  <RequireRole roles={['tourist']}>
+                    <Favorites />
                   </RequireRole>
                 }
               />

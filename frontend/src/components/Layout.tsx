@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import {
   Compass,
   CalendarCheck,
+  Heart,
   Briefcase,
   ShieldAlert,
   User as UserIcon,
@@ -83,6 +84,13 @@ export const Layout: React.FC = () => {
                 <NavLink to="/me/bookings" className={navClass}>
                   <CalendarCheck className="h-4 w-4" />
                   My Bookings
+                </NavLink>
+              )}
+
+              {user?.role === 'tourist' && (
+                <NavLink to="/me/favorites" className={navClass}>
+                  <Heart className="h-4 w-4" />
+                  Favorites
                 </NavLink>
               )}
 

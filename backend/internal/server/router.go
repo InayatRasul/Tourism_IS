@@ -38,12 +38,14 @@ func NewRouter(cfg config.Config, pool *pgxpool.Pool) http.Handler {
 	r.Route("/api/v1", func(r chi.Router) {
 		r.Get("/health", HealthHandler(pool, cfg.DBTimeout))
 		authHandler.Routes(r)
-				favorites := user.NewFavoriteHandler(pool, func(r *http.Request) (int64, bool) {
+
+		favorites := user.NewFavoriteHandler(pool, func(r *http.Request) (int64, bool) {
 			p, ok := auth.FromContext(r.Context())
 			return p.UserID, ok
 		})
 		r.Group(func(r chi.Router) {
 			r.Use(auth.RequireAuth(jwtm))
+			r.Get("/favorites/catalog", favorites.Catalog)
 			r.Get("/favorites", favorites.List)
 			r.Post("/favorites", favorites.Add)
 			r.Delete("/favorites/{excursionID}", favorites.Remove)
