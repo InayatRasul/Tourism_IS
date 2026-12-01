@@ -1,7 +1,5 @@
 # AI usage (Team 6, Tourism IS)
 
-This file lists the AI tools used in the project, what they were used for, and what was checked or changed. Every member writes their own rows. Do not leave a row in `[FILL IN]` state: either fill it in or write "I did not use AI".
-
 ## Team summary
 
 | Member (student ID) | AI tool | Used for | What I checked or changed |
