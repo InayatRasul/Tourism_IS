@@ -29,7 +29,17 @@ type User struct {
 	Phone        string
 	Role         string
 	IsBlocked    bool
+	TOTPEnabled  bool // true once the user has finished 2FA setup
 	CreatedAt    time.Time
+}
+
+// MFAState is the stored two-factor state of a user. The secret is only ever
+// held here in its encrypted form.
+type MFAState struct {
+	SecretEnc      string
+	Enabled        bool
+	LastStep       int64
+	RecoveryHashes []string
 }
 
 // Public is the user representation safe to return from the API.
@@ -39,11 +49,12 @@ type Public struct {
 	FullName  string    `json:"full_name"`
 	Phone     string    `json:"phone"`
 	Role      string    `json:"role"`
+	TwoFactor bool      `json:"two_factor_enabled"`
 	CreatedAt time.Time `json:"created_at"`
 }
 
 // Public converts a User to its API representation (no password hash).
 func (u User) Public() Public {
 	return Public{ID: u.ID, Email: u.Email, FullName: u.FullName,
-		Phone: u.Phone, Role: u.Role, CreatedAt: u.CreatedAt}
+		Phone: u.Phone, Role: u.Role, TwoFactor: u.TOTPEnabled, CreatedAt: u.CreatedAt}
 }

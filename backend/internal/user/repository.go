@@ -15,11 +15,11 @@ type Repository struct{ pool *pgxpool.Pool }
 // NewRepository creates a user repository.
 func NewRepository(pool *pgxpool.Pool) *Repository { return &Repository{pool: pool} }
 
-const selectCols = `id, email, password_hash, full_name, phone, role, is_blocked, created_at`
+const selectCols = `id, email, password_hash, full_name, phone, role, is_blocked, totp_enabled, created_at`
 
 func scan(row pgx.Row) (User, error) {
 	var u User
-	err := row.Scan(&u.ID, &u.Email, &u.PasswordHash, &u.FullName, &u.Phone, &u.Role, &u.IsBlocked, &u.CreatedAt)
+	err := row.Scan(&u.ID, &u.Email, &u.PasswordHash, &u.FullName, &u.Phone, &u.Role, &u.IsBlocked, &u.TOTPEnabled, &u.CreatedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return User{}, ErrNotFound
 	}
@@ -50,4 +50,11 @@ func (r *Repository) FindByEmail(ctx context.Context, email string) (User, error
 // FindByID looks a user up by primary key.
 func (r *Repository) FindByID(ctx context.Context, id int64) (User, error) {
 	return scan(r.pool.QueryRow(ctx, `SELECT `+selectCols+` FROM users WHERE id = $1`, id))
+}
+
+func mapNoRows(err error) error {
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ErrNotFound
+	}
+	return err
 }
