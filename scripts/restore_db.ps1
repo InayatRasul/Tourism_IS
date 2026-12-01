@@ -17,6 +17,12 @@ if ($item.Length -le 0) {
     throw "Backup file is empty: $BackupFile"
 }
 
+$sample = Get-Content -Path $item.FullName -TotalCount 50 -ErrorAction SilentlyContinue
+$joinedSample = ($sample -join "`n").Trim()
+if ([string]::IsNullOrWhiteSpace($joinedSample)) {
+    throw "Backup file contains only whitespace or unreadable lines: $BackupFile"
+}
+
 Write-Host "Verified backup file: $($item.FullName) ($($item.Length) bytes)"
 
 if (-not $Apply) {
