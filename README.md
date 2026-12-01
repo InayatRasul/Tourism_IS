@@ -31,6 +31,14 @@ On first startup (`APP_ENV=dev`), the Go backend automatically applies embedded 
 
 ---
 
+## Security
+
+Rate limiting, security headers, config hardening and optional TOTP two-factor authentication
+(Google Authenticator / Authy compatible, with recovery codes). See [docs/SECURITY.md](docs/SECURITY.md)
+for the architecture, threat model, 2FA flow and a curl demo.
+
+---
+
 ## Project Structure
 
 ```text
