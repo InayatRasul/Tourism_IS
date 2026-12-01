@@ -64,7 +64,13 @@ sequenceDiagram
 Endpoints: `POST /api/v1/auth/2fa/setup`, `/2fa/enable`, `/2fa/disable` (authenticated) and `POST /api/v1/auth/login/2fa`.
 `GET /auth/me` now includes `two_factor_enabled`.
 
-### Try it (needs the stack running: `docker compose up -d --build`)
+### In the web app
+
+- **Turn on:** Profile → *Two-factor authentication* → *Enable*. Add the setup key to your authenticator app, type the first 6-digit code, then save the 8 recovery codes (shown once).
+- **Sign in:** after the password, the login page asks for the 6-digit code (or a recovery code).
+- **Turn off:** Profile → *Turn off*, which needs your password and a current code.
+
+### Try it with the API (needs the stack running: `docker compose up -d --build`)
 
 ```bash
 API=http://localhost:8080/api/v1
@@ -92,7 +98,7 @@ Losing `TOTP_ENC_KEY` makes stored seeds unreadable; users would then have to us
 
 ## 5. Known limitations and next steps
 
-- **No 2FA screens in the React app yet** - the API is complete and tested; the Profile page needs a "Security" panel and the Login page a code step. Until then, enable it with the curl steps above.
+- **QR code:** the profile page shows the setup key and an `otpauth://` link, but no QR image (that would need an extra front-end library). Authenticator apps accept the key typed in, or the link opened on the phone.
 - Rate-limit state is **in memory**, per process. Fine for one API container; use Redis if the API is scaled out.
 - `RealIP` trusts `X-Forwarded-For`; the per-IP limit is only reliable when the API is reachable **only** through nginx. The per-user limits do not depend on IP.
 - Dev seed accounts (`admin/admin`) exist only when `APP_ENV=dev`. Production must also enforce 2FA for the `admin` role (not done).

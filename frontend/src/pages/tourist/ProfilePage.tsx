@@ -3,6 +3,7 @@ import { UserCheck } from 'lucide-react';
 import { useAuth } from '../../auth/AuthContext';
 import { useMockStore } from '../../mocks/MockStoreContext';
 import { formatDateTime } from '../../utils/format';
+import { TwoFactorPanel } from './TwoFactorPanel';
 
 export const ProfilePage: React.FC = () => {
   const { user, updateProfileLocal } = useAuth();
@@ -90,6 +91,8 @@ export const ProfilePage: React.FC = () => {
           Save Profile
         </button>
       </form>
+
+      <TwoFactorPanel />
     </div>
   );
 };
