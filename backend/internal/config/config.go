@@ -2,6 +2,8 @@
 package config
 
 import (
+	"crypto/sha256"
+	"encoding/base64"
 	"fmt"
 	"os"
 	"strings"
@@ -17,6 +19,8 @@ type Config struct {
 	JWTTTL      time.Duration
 	DBTimeout   time.Duration
 	CORSOrigins []string
+	TOTPEncKey  []byte // 32-byte AES key that encrypts 2FA secrets at rest
+	TOTPIssuer  string // name shown in the authenticator app
 }
 
 // IsDev reports whether the app runs in development mode (enables seeding).
@@ -30,6 +34,7 @@ func Load() (Config, error) {
 		DatabaseURL: os.Getenv("DATABASE_URL"),
 		JWTSecret:   os.Getenv("JWT_SECRET"),
 		CORSOrigins: splitCSV(getenv("CORS_ORIGINS", "http://localhost:5173")),
+		TOTPIssuer:  getenv("TOTP_ISSUER", "Tourism IS"),
 	}
 	var err error
 	if c.JWTTTL, err = time.ParseDuration(getenv("JWT_TTL", "24h")); err != nil {
@@ -43,6 +48,26 @@ func Load() (Config, error) {
 	}
 	if c.JWTSecret == "" {
 		return c, fmt.Errorf("JWT_SECRET is required")
+	}
+	if !c.IsDev() {
+		// Outside development the secrets must be real, not the sample values.
+		if len(c.JWTSecret) < 32 || strings.HasPrefix(strings.ToLower(c.JWTSecret), "change-me") {
+			return c, fmt.Errorf("JWT_SECRET must be at least 32 random characters when APP_ENV is not dev")
+		}
+		if os.Getenv("TOTP_ENC_KEY") == "" {
+			return c, fmt.Errorf("TOTP_ENC_KEY is required when APP_ENV is not dev (generate with: openssl rand -base64 32)")
+		}
+	}
+	if raw := os.Getenv("TOTP_ENC_KEY"); raw != "" {
+		key, err := base64.StdEncoding.DecodeString(raw)
+		if err != nil || len(key) != 32 {
+			return c, fmt.Errorf("TOTP_ENC_KEY must be base64 of exactly 32 bytes")
+		}
+		c.TOTPEncKey = key
+	} else {
+		// Dev convenience only: derive a stable key so `docker compose up` works with no extra setup.
+		sum := sha256.Sum256([]byte("tis-totp-dev-key|" + c.JWTSecret))
+		c.TOTPEncKey = sum[:]
 	}
 	return c, nil
 }

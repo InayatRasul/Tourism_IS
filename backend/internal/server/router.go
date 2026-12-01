@@ -15,17 +15,27 @@ import (
 	"tourism-is/backend/internal/auth"
 	"tourism-is/backend/internal/config"
 	"tourism-is/backend/internal/platform/httpx"
+	"tourism-is/backend/internal/platform/ratelimit"
 	"tourism-is/backend/internal/user"
 )
 
 // NewRouter builds the full API handler.
 func NewRouter(cfg config.Config, pool *pgxpool.Pool) http.Handler {
 	jwtm := auth.NewJWTManager(cfg.JWTSecret, cfg.JWTTTL)
-	authSvc := auth.NewService(user.NewRepository(pool), jwtm)
-	authHandler := auth.NewHandler(authSvc, jwtm)
+	users := user.NewRepository(pool)
+	authSvc := auth.NewService(users, jwtm)
+	if len(cfg.TOTPEncKey) == 32 { // 2FA stays off (HTTP 501) if no key is configured
+		if box, err := auth.NewSecretBox(cfg.TOTPEncKey); err == nil {
+			authSvc.EnableMFA(users, box, cfg.TOTPIssuer)
+		}
+	}
+	// 30 requests / minute / IP on register, login and 2FA login.
+	authHandler := auth.NewHandler(authSvc, jwtm).
+		WithLimiter(httpx.RateLimit(ratelimit.New(30, time.Minute)))
 
 	r := chi.NewRouter()
 	r.Use(middleware.RequestID, middleware.RealIP, httpx.Logger, middleware.Recoverer)
+	r.Use(httpx.SecurityHeaders(!cfg.IsDev()))
 	r.Use(cors.Handler(cors.Options{
 		AllowedOrigins: cfg.CORSOrigins,
 		AllowedMethods: []string{"GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"},
