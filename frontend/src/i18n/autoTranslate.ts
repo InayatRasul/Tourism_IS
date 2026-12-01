@@ -1,6 +1,4 @@
-// Language switcher (EN / RU / KZ) that translates the page without touching existing components.
-// It walks the DOM, replaces texts found in DICT and re-does it when React updates the page.
-// Original English text is remembered, so switching back to EN restores it exactly.
+
 import { LANGS, translateText, type Lang } from './translations';
 
 const KEY = 'tis_lang';
