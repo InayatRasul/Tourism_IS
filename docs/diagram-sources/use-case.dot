@@ -1,0 +1,30 @@
+digraph UC {
+  graph [rankdir=LR, fontname="DejaVu Sans", pad=0.3, nodesep=0.25, ranksep=1.6, bgcolor=white, compound=true];
+  node  [fontname="DejaVu Sans", fontsize=11];
+  edge  [arrowhead=none, color="#444444"];
+  node [shape=box, style="filled", fillcolor="#fff2cc", color="#7f6000", width=1.5];
+  Tourist; Guide; Manager [label="Agency\nManager"]; Admin;
+  subgraph cluster_sys {
+    label="Tourism IS"; style="rounded"; color="#1f4e79"; fontname="DejaVu Sans"; fontsize=13;
+    node [shape=ellipse, style="filled", fillcolor="#deebf7", color="#1f4e79"];
+    UC1 [label="Register / Log in"];
+    UC14 [label="Turn two-factor\nauthentication on / off"];
+    UC15 [label="Switch language\nEN / RU / KZ"];
+    UC2 [label="Search and filter\nexcursions and trips"];
+    UC3 [label="Book a slot / trip\nand pay (mock)"];
+    UC4 [label="Cancel booking\n(24 h refund rule)"];
+    UC5 [label="Leave a review\nand rating"];
+    UC6 [label="Manage favorites"];
+    UC7 [label="Create and publish\nexcursions"];
+    UC8 [label="Manage time slots\nand view participants"];
+    UC9 [label="Manage trip packages\nand agency profile"];
+    UC10 [label="Block / unblock users"];
+    UC11 [label="Verify or reject\nagencies"];
+    UC12 [label="Manage categories"];
+    UC13 [label="View all bookings\nand payments"];
+  }
+  Tourist -> UC1; Tourist -> UC14; Tourist -> UC15; Tourist -> UC2; Tourist -> UC3; Tourist -> UC4; Tourist -> UC5; Tourist -> UC6;
+  Guide -> UC1; Guide -> UC15; Guide -> UC7; Guide -> UC8;
+  Manager -> UC1; Manager -> UC15; Manager -> UC9; Manager -> UC7;
+  Admin -> UC1; Admin -> UC15; Admin -> UC10; Admin -> UC11; Admin -> UC12; Admin -> UC13;
+}
