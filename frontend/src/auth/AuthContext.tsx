@@ -1,12 +1,25 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { User, UserRole } from '../types/models';
 import { getStoredToken, setStoredToken, ApiError } from '../api/client';
-import { loginApi, LoginPayload, meApi, registerApi, RegisterPayload } from '../api/auth';
+import {
+  isMfaChallenge,
+  loginApi,
+  LoginPayload,
+  loginMfaApi,
+  meApi,
+  registerApi,
+  RegisterPayload,
+} from '../api/auth';
+
+/** Result of the password step: either logged in, or a 2FA code is still needed. */
+export type LoginOutcome = { status: 'ok'; user: User } | { status: 'mfa'; mfaToken: string };
 
 interface AuthContextValue {
   user: User | null;
   loading: boolean;
-  login: (payload: LoginPayload) => Promise<User>;
+  login: (payload: LoginPayload) => Promise<LoginOutcome>;
+  completeMfaLogin: (mfaToken: string, code: string) => Promise<User>;
+  refreshUser: () => Promise<void>;
   register: (payload: RegisterPayload) => Promise<User>;
   logout: () => void;
   updateProfileLocal: (patch: Partial<Pick<User, 'full_name' | 'phone'>>) => void;
@@ -46,11 +59,26 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       .finally(() => setLoading(false));
   }, []);
 
-  const login = async (payload: LoginPayload): Promise<User> => {
+  const login = async (payload: LoginPayload): Promise<LoginOutcome> => {
     const res = await loginApi(payload);
+    if (isMfaChallenge(res)) {
+      // Password was right, but no session exists until the 2FA code is verified.
+      return { status: 'mfa', mfaToken: res.mfa_token };
+    }
+    setStoredToken(res.token);
+    setUser(res.user);
+    return { status: 'ok', user: res.user };
+  };
+
+  const completeMfaLogin = async (mfaToken: string, code: string): Promise<User> => {
+    const res = await loginMfaApi({ mfa_token: mfaToken, code });
     setStoredToken(res.token);
     setUser(res.user);
     return res.user;
+  };
+
+  const refreshUser = async (): Promise<void> => {
+    setUser(await meApi());
   };
 
   const register = async (payload: RegisterPayload): Promise<User> => {
@@ -70,7 +98,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, logout, updateProfileLocal }}>
+    <AuthContext.Provider value={{ user, loading, login, completeMfaLogin, refreshUser, register, logout, updateProfileLocal }}>
       {children}
     </AuthContext.Provider>
   );

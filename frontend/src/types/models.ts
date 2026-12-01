@@ -7,6 +7,7 @@ export interface User {
   phone: string;
   role: UserRole;
   is_blocked?: boolean;
+  two_factor_enabled?: boolean;
   created_at: string;
 }
 

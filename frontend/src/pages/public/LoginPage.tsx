@@ -5,13 +5,16 @@ import { roleDefaultPath, useAuth } from '../../auth/AuthContext';
 import { ApiError } from '../../api/client';
 
 export const LoginPage: React.FC = () => {
-  const { login } = useAuth();
+  const { login, completeMfaLogin } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  // Set after a correct password when the account has 2FA: we now ask for the code.
+  const [mfaToken, setMfaToken] = useState<string | null>(null);
+  const [code, setCode] = useState('');
 
   const from = (location.state as { from?: string } | null)?.from;
 
@@ -20,8 +23,13 @@ export const LoginPage: React.FC = () => {
     setError(null);
     setSubmitting(true);
     try {
-      const u = await login({ email, password });
-      navigate(from || roleDefaultPath(u.role), { replace: true });
+      const outcome = await login({ email, password });
+      if (outcome.status === 'mfa') {
+        setMfaToken(outcome.mfaToken);
+        setCode('');
+        return;
+      }
+      navigate(from || roleDefaultPath(outcome.user.role), { replace: true });
     } catch (err) {
       if (err instanceof ApiError) {
         setError(err.message);
@@ -31,6 +39,37 @@ export const LoginPage: React.FC = () => {
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const handleCodeSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!mfaToken) return;
+    setError(null);
+    setSubmitting(true);
+    try {
+      const u = await completeMfaLogin(mfaToken, code);
+      navigate(from || roleDefaultPath(u.role), { replace: true });
+    } catch (err) {
+      if (err instanceof ApiError && err.code === 'INVALID_MFA_TOKEN') {
+        // The 5-minute login window ended: start again from the password.
+        setMfaToken(null);
+        setPassword('');
+        setError(err.message);
+      } else if (err instanceof ApiError) {
+        setError(err.message);
+      } else {
+        setError('Verification failed. Please try again.');
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const backToPassword = () => {
+    setMfaToken(null);
+    setCode('');
+    setPassword('');
+    setError(null);
   };
 
   const quickFill = (loginVal: string, pwVal: string) => {
@@ -59,43 +98,89 @@ export const LoginPage: React.FC = () => {
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="mt-6 space-y-4">
-          <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600">
-              Email or Username
-            </label>
-            <input
-              type="text"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="e.g. tourist@tis.kz or admin"
-              className="mt-1.5 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-emerald-600 focus:outline-none"
-            />
-          </div>
+        {mfaToken ? (
+          <form onSubmit={handleCodeSubmit} className="mt-6 space-y-4">
+            <div className="flex items-start gap-2 rounded-xl bg-emerald-50 p-3 text-xs text-emerald-900">
+              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+              <span>
+                Two-factor authentication is on for this account. Enter the 6-digit code from your
+                authenticator app, or one of your recovery codes.
+              </span>
+            </div>
+            <div>
+              <label
+                htmlFor="mfa-code"
+                className="block text-xs font-semibold uppercase tracking-wider text-slate-600"
+              >
+                Verification code
+              </label>
+              <input
+                id="mfa-code"
+                type="text"
+                required
+                autoFocus
+                autoComplete="one-time-code"
+                maxLength={16}
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
+                placeholder="123456"
+                className="mt-1.5 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm tracking-widest focus:border-emerald-600 focus:outline-none"
+              />
+            </div>
+            <button
+              type="submit"
+              disabled={submitting}
+              className="w-full rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-500 disabled:opacity-50"
+            >
+              {submitting ? 'Verifying…' : 'Verify and sign in'}
+            </button>
+            <button
+              type="button"
+              onClick={backToPassword}
+              className="w-full text-center text-sm font-semibold text-slate-600 hover:underline"
+            >
+              Back to password
+            </button>
+          </form>
+        ) : (
+          <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+            <div>
+              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600">
+                Email or Username
+              </label>
+              <input
+                type="text"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="e.g. tourist@tis.kz or admin"
+                className="mt-1.5 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-emerald-600 focus:outline-none"
+              />
+            </div>
 
-          <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600">
-              Password
-            </label>
-            <input
-              type="password"
-              required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••"
-              className="mt-1.5 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-emerald-600 focus:outline-none"
-            />
-          </div>
+            <div>
+              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600">
+                Password
+              </label>
+              <input
+                type="password"
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="••••••••"
+                className="mt-1.5 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-emerald-600 focus:outline-none"
+              />
+            </div>
 
-          <button
-            type="submit"
-            disabled={submitting}
-            className="w-full rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-500 disabled:opacity-50"
-          >
-            {submitting ? 'Signing in…' : 'Sign In'}
-          </button>
-        </form>
+            <button
+              type="submit"
+              disabled={submitting}
+              className="w-full rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-500 disabled:opacity-50"
+            >
+              {submitting ? 'Signing in…' : 'Sign In'}
+            </button>
+          </form>
+        )}
 
         <p className="mt-6 text-center text-sm text-slate-600">
           Don’t have an account yet?{' '}
