@@ -1,4 +1,0 @@
-streamlit>=1.40
-pandas>=2.0
-folium>=0.17
-pytest>=8.0
