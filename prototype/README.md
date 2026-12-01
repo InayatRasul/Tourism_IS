@@ -9,4 +9,4 @@ information system for online tour booking.
 ## Structure
 - `app.py` - Streamlit interface (pages by role)
 - `db.py` - SQLite schema (CUSTOMERS, GUIDES, TOURS, BOOKINGS, PAYMENTS + users, audit_log) and demo data
-- `tests/test_services.py` - unit tests
+- `tests/test_tourist.py` - unit tests
