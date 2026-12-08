@@ -22,6 +22,7 @@ export const AdminConsolePage: React.FC = () => {
     toggleBlockUser,
     setAgencyVerification,
     saveCategory,
+    deleteCategory,
   } = useMockStore();
 
   const [tab, setTab] = useState<'overview' | 'users' | 'agencies' | 'categories' | 'bookings'>(
@@ -29,6 +30,8 @@ export const AdminConsolePage: React.FC = () => {
   );
   const [userSearch, setUserSearch] = useState('');
   const [newCatName, setNewCatName] = useState('');
+  const [editCatId, setEditCatId] = useState<number | null>(null);
+  const [editCatName, setEditCatName] = useState('');
 
   const activeExcursionsCount = excursions.filter((e) => e.status === 'published').length;
   const releasedRevenueMinor = bookings
@@ -275,17 +278,58 @@ export const AdminConsolePage: React.FC = () => {
                 className="flex items-center justify-between rounded-xl border border-slate-200 p-3.5 text-xs"
               >
                 <div>
-                  <div className="font-bold text-slate-900">{c.name}</div>
+                  {editCatId === c.id ? (
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        if (!editCatName.trim()) return;
+                        saveCategory({ id: c.id, name: editCatName.trim(), is_active: c.is_active });
+                        setEditCatId(null);
+                      }}
+                      className="flex gap-1"
+                    >
+                      <input
+                        type="text"
+                        required
+                        autoFocus
+                        value={editCatName}
+                        onChange={(e) => setEditCatName(e.target.value)}
+                        className="w-32 rounded-lg border border-slate-300 px-2 py-1 text-xs"
+                      />
+                      <button type="submit" className="rounded-lg bg-emerald-600 px-2 py-1 font-bold text-white">
+                        Save
+                      </button>
+                    </form>
+                  ) : (
+                    <div className="font-bold text-slate-900">{c.name}</div>
+                  )}
                   <div className="text-slate-500">
                     {c.is_active ? 'Active in search' : 'Deactivated'}
                   </div>
                 </div>
-                <button
-                  onClick={() => saveCategory({ id: c.id, name: c.name, is_active: !c.is_active })}
-                  className="rounded-lg border border-slate-300 px-2.5 py-1 font-semibold text-slate-700 hover:bg-slate-100"
-                >
-                  {c.is_active ? 'Deactivate' : 'Activate'}
-                </button>
+                <div className="flex gap-1.5">
+                  <button
+                    onClick={() => {
+                      setEditCatId(c.id);
+                      setEditCatName(c.name);
+                    }}
+                    className="rounded-lg border border-slate-300 px-2.5 py-1 font-semibold text-slate-700 hover:bg-slate-100"
+                  >
+                    Rename
+                  </button>
+                  <button
+                    onClick={() => saveCategory({ id: c.id, name: c.name, is_active: !c.is_active })}
+                    className="rounded-lg border border-slate-300 px-2.5 py-1 font-semibold text-slate-700 hover:bg-slate-100"
+                  >
+                    {c.is_active ? 'Deactivate' : 'Activate'}
+                  </button>
+                  <button
+                    onClick={() => deleteCategory(c.id)}
+                    className="rounded-lg border border-red-300 px-2.5 py-1 font-semibold text-red-700 hover:bg-red-50"
+                  >
+                    Delete
+                  </button>
+                </div>
               </div>
             ))}
           </div>

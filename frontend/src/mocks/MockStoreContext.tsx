@@ -92,6 +92,7 @@ interface MockStoreContextValue {
     patch: Pick<Agency, 'name' | 'description' | 'city' | 'contact_email' | 'contact_phone'>
   ) => void;
   saveCategory: (cat: { id?: number; name: string; is_active: boolean }) => void;
+  deleteCategory: (id: number) => void;
   resetDemoData: () => void;
 }
 
@@ -579,6 +580,19 @@ export const MockStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     }
   };
 
+  // Delete mirrors the database rule ON DELETE RESTRICT: a category that is
+  // still used by an excursion or trip package cannot be removed.
+  const deleteCategory: MockStoreContextValue['deleteCategory'] = (id) => {
+    const inUse =
+      excursions.some((e) => e.category_id === id) || trips.some((t) => t.category_id === id);
+    if (inUse) {
+      showToast('Category is used by excursions or trips. Deactivate it instead.');
+      return;
+    }
+    setCategories((prev) => prev.filter((c) => c.id !== id));
+    showToast('Category deleted (FR-40).');
+  };
+
   const resetDemoData = () => {
     setCategories(INITIAL_CATEGORIES);
     setExcursions(INITIAL_EXCURSIONS);
@@ -618,6 +632,7 @@ export const MockStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         setAgencyVerification,
         saveAgencyProfile,
         saveCategory,
+        deleteCategory,
         resetDemoData,
       }}
     >

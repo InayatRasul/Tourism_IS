@@ -1,12 +1,23 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Calendar, MapPin, Star, Users } from 'lucide-react';
+import { Calendar, MapPin, Search, Star, Users } from 'lucide-react';
 import { useMockStore } from '../../mocks/MockStoreContext';
 import { formatDateOnly, formatKZT } from '../../utils/format';
 
 export const TripsListPage: React.FC = () => {
   const { trips } = useMockStore();
-  const published = trips.filter((t) => t.status === 'published');
+  const [query, setQuery] = useState('');
+  const q = query.trim().toLowerCase();
+  // Search by title, destination, agency or description.
+  const published = trips
+    .filter((t) => t.status === 'published')
+    .filter(
+      (t) =>
+        !q ||
+        [t.title, t.destination, t.agency_name, t.description].some((f) =>
+          (f ?? '').toLowerCase().includes(q)
+        )
+    );
 
   return (
     <div className="space-y-8">
@@ -22,6 +33,23 @@ export const TripsListPage: React.FC = () => {
           Booked as a complete package with real-time seat tracking (FR-16).
         </p>
       </div>
+
+      <div className="relative">
+        <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+        <input
+          type="text"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Search trips by name, destination or agency"
+          className="w-full rounded-xl border border-slate-300 py-2.5 pl-10 pr-3.5 text-sm"
+        />
+      </div>
+
+      {published.length === 0 && (
+        <p className="rounded-xl border border-dashed border-slate-300 p-6 text-center text-sm text-slate-500">
+          No trips match your search.
+        </p>
+      )}
 
       <div className="grid gap-6 md:grid-cols-2">
         {published.map((trip) => {
